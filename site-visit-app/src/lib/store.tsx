@@ -55,6 +55,7 @@ type Ctx = {
   deleteJob: (id: string) => void;
   duplicateJob: (id: string) => Job | undefined;
   saveSettings: (s: Settings) => void;
+  addExample: () => Job;
 };
 const StoreCtx = createContext<Ctx | null>(null);
 
@@ -74,7 +75,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         let list: Job[] = rawJobs ? JSON.parse(rawJobs) : [];
         if (!list.length && !seeded) {
           list = [exampleJob()];
-          AsyncStorage.setItem(SEEDED_KEY, '1');
+          AsyncStorage.setItem(JOBS_KEY, JSON.stringify(list)).catch(() => {});
+          AsyncStorage.setItem(SEEDED_KEY, '1').catch(() => {});
         }
         latest.current = list;
         setJobs(list);
@@ -133,6 +135,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       copy.windows.forEach((w) => { w.id = uid(); w.photos = []; });
       persist([copy, ...latest.current]);
       return copy;
+    },
+    addExample: () => {
+      const j = exampleJob();
+      persist([j, ...latest.current.filter((x) => !x.example)]);
+      return j;
     },
     saveSettings: (s) => {
       setSettings(s);

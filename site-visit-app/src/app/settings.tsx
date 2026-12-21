@@ -8,7 +8,7 @@ import { DEFAULT_SETTINGS } from '../lib/types';
 import { router } from 'expo-router';
 
 export default function SettingsScreen() {
-  const { settings, saveSettings } = useStore();
+  const { settings, saveSettings, addExample } = useStore();
   const [f, setF] = useState({
     surveyor: settings.surveyor,
     installFirst: String(settings.installFirst),
@@ -58,6 +58,18 @@ export default function SettingsScreen() {
             <Text key={l} style={{ color: C.ink }}>{l}</Text>
           ))}
         </View>
+      </Card>
+      <Card title="Practice job" icon="school">
+        <Text style={{ color: C.ink, marginBottom: 12 }}>Adds the example job (2 windows, marked TEST ONLY) so you can try every screen, the quote and the job pack. Delete it from its Send tab when you are done.</Text>
+        <Button
+          title="Add example job"
+          icon="add-circle"
+          kind="ghost"
+          onPress={() => {
+            const j = addExample();
+            router.replace(`/job/${j.id}`);
+          }}
+        />
       </Card>
       <Card title="Price files" icon="pricetags">
         <Text style={{ color: C.ink }}>VELUX Product Master File V-GB February 2027 (quotes dated from 1 January 2027) and V-GB July 2026 (earlier quotes). List prices only; no trade discounts or costs are stored in this app.</Text>
