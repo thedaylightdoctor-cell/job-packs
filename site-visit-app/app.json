@@ -39,7 +39,8 @@
           "cameraPermission": "Take photos of roof windows during a site visit.",
           "photosPermission": "Add photos of roof windows to a site visit."
         }
-      ]
+      ],
+      "expo-status-bar"
     ],
     "scheme": "ddsitevisits",
     "splash": {
