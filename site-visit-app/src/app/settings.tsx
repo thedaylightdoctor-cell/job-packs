@@ -1,0 +1,67 @@
+import React, { useState } from 'react';
+import { ScrollView, Text, View } from 'react-native';
+import { Button, C, Card, Field, Notice, Row } from '../components/ui';
+import { COMPANY } from '../lib/documents';
+import { installCharge, money } from '../lib/pricing';
+import { useStore } from '../lib/store';
+import { DEFAULT_SETTINGS } from '../lib/types';
+import { router } from 'expo-router';
+
+export default function SettingsScreen() {
+  const { settings, saveSettings } = useStore();
+  const [f, setF] = useState({
+    surveyor: settings.surveyor,
+    installFirst: String(settings.installFirst),
+    installEach: String(settings.installEach),
+    trimPrice: String(settings.trimPrice),
+    vat: String(Math.round(settings.vatRate * 100)),
+  });
+  const num = (v: string, d: number) => (v.trim() === '' || isNaN(Number(v)) ? d : Number(v));
+  const preview = { ...settings, installFirst: num(f.installFirst, 500), installEach: num(f.installEach, 300) };
+
+  return (
+    <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+      <Card title="You" icon="person">
+        <Field label="Default surveyor" value={f.surveyor} onChangeText={(v) => setF({ ...f, surveyor: v })} />
+      </Card>
+      <Card title="Customer prices (ex VAT)" icon="cash">
+        <Row>
+          <Field label="Install: first window £" value={f.installFirst} onChangeText={(v) => setF({ ...f, installFirst: v })} keyboardType="decimal-pad" />
+          <Field label="Each extra window £" value={f.installEach} onChangeText={(v) => setF({ ...f, installEach: v })} keyboardType="decimal-pad" />
+        </Row>
+        <Text style={{ color: C.muted }}>
+          1 window {money(installCharge(1, preview))} · 2 windows {money(installCharge(2, preview))} · 3 windows {money(installCharge(3, preview))}
+        </Text>
+        <Row>
+          <Field label="uPVC trim per window £" value={f.trimPrice} onChangeText={(v) => setF({ ...f, trimPrice: v })} keyboardType="decimal-pad" />
+          <Field label="VAT %" value={f.vat} onChangeText={(v) => setF({ ...f, vat: v })} keyboardType="decimal-pad" />
+        </Row>
+        <Notice kind="info">Materials are charged at full VELUX list price from the built-in price files. You can change any single price on the Price tab of a job.</Notice>
+      </Card>
+      <Button
+        title="Save settings"
+        icon="checkmark"
+        onPress={() => {
+          saveSettings({
+            surveyor: f.surveyor || DEFAULT_SETTINGS.surveyor,
+            installFirst: num(f.installFirst, DEFAULT_SETTINGS.installFirst),
+            installEach: num(f.installEach, DEFAULT_SETTINGS.installEach),
+            trimPrice: num(f.trimPrice, DEFAULT_SETTINGS.trimPrice),
+            vatRate: num(f.vat, 20) / 100,
+          });
+          router.back();
+        }}
+      />
+      <Card title="Company details on quotes" icon="business">
+        <View style={{ gap: 4 }}>
+          {[COMPANY.name, COMPANY.address, `${COMPANY.phone} · ${COMPANY.mobile}`, COMPANY.email, COMPANY.web, `Company No. ${COMPANY.companyNo} · VAT No. ${COMPANY.vatNo}`].map((l) => (
+            <Text key={l} style={{ color: C.ink }}>{l}</Text>
+          ))}
+        </View>
+      </Card>
+      <Card title="Price files" icon="pricetags">
+        <Text style={{ color: C.ink }}>VELUX Product Master File V-GB February 2027 (quotes dated from 1 January 2027) and V-GB July 2026 (earlier quotes). List prices only; no trade discounts or costs are stored in this app.</Text>
+      </Card>
+    </ScrollView>
+  );
+}

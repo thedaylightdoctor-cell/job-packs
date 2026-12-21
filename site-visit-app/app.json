@@ -1,0 +1,54 @@
+{
+  "expo": {
+    "name": "DD Site Visits",
+    "slug": "daylight-doctor-site-visits",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "uk.co.daylightdoctor.sitevisits",
+      "infoPlist": {
+        "NSCameraUsageDescription": "Take photos of roof windows during a site visit.",
+        "NSPhotoLibraryUsageDescription": "Add photos of roof windows to a site visit."
+      }
+    },
+    "android": {
+      "package": "uk.co.daylightdoctor.sitevisits",
+      "adaptiveIcon": {
+        "backgroundColor": "#FFFFFF",
+        "foregroundImage": "./assets/android-icon-foreground.png"
+      },
+      "permissions": [
+        "CAMERA"
+      ]
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "bundler": "metro",
+      "output": "single"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-sharing",
+      "expo-image",
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Take photos of roof windows during a site visit.",
+          "photosPermission": "Add photos of roof windows to a site visit."
+        }
+      ]
+    ],
+    "scheme": "ddsitevisits",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#17344a"
+    },
+    "experiments": {
+      "typedRoutes": false
+    }
+  }
+}
