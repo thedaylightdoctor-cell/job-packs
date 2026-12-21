@@ -109,6 +109,12 @@ end $$;
 revoke all on function public.installer_update(text, text, jsonb, boolean, bigint) from public, anon;
 grant execute on function public.installer_update(text, text, jsonb, boolean, bigint) to authenticated;
 
+-- Table access for signed-in users. The row rules above still decide which rows each person
+-- can see or change. Nobody who is signed out can reach any of these tables.
+revoke all on public.profiles, public.jobs, public.job_packs from anon;
+grant select on public.profiles to authenticated;
+grant select, insert, update on public.jobs, public.job_packs to authenticated;
+
 -- 4. Photos, in a private storage bucket. Files are stored as <job id>/<photo id>.jpg.
 insert into storage.buckets (id, name, public)
 values ('photos', 'photos', false)

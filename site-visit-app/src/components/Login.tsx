@@ -44,10 +44,13 @@ export function Login() {
   );
 }
 
-export function NoAccess({ onSignOut }: { onSignOut: () => void }) {
+export function NoAccess({ onSignOut, offline, onRetry }: { onSignOut: () => void; offline?: boolean; onRetry?: () => void }) {
   return (
     <View style={{ flex: 1, justifyContent: 'center', padding: 24, gap: 14, backgroundColor: C.bg }}>
-      <Notice kind="warn">You are signed in, but this account has not been given access yet. Ask Ian to add you as an installer, then open the app again.</Notice>
+      {offline
+        ? <Notice kind="warn">Could not reach the server to finish signing in. Check you have signal, then try again.</Notice>
+        : <Notice kind="warn">You are signed in, but this account has not been given access yet. Ask Ian to add you as an installer, then open the app again.</Notice>}
+      {onRetry ? <Button title="Try again" icon="refresh" onPress={onRetry} /> : null}
       <Button title="Sign out" icon="log-out-outline" kind="ghost" onPress={onSignOut} />
     </View>
   );

@@ -19,12 +19,13 @@ export default function RootLayout() {
 }
 
 function Gate() {
-  const { ready, session, profile, noProfile, signOut } = useAuth();
+  const { ready, session, profile, noProfile, profileError, refreshProfile, signOut } = useAuth();
   if (!ready) {
     return <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: C.navy }}><ActivityIndicator color="#fff" /></View>;
   }
   if (!session) return <Login />;
   if (noProfile) return <NoAccess onSignOut={signOut} />;
+  if (!profile && profileError) return <NoAccess offline onRetry={refreshProfile} onSignOut={signOut} />;
   if (!profile) {
     return <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: C.bg }}><ActivityIndicator color={C.navy} /></View>;
   }

@@ -10,7 +10,9 @@ import { DEFAULT_SETTINGS } from '../lib/types';
 import { router } from 'expo-router';
 
 function Account() {
-  const { session, signOut } = useAuth();
+  const { session, signOut, changePassword } = useAuth();
+  const [pw, setPw] = useState('');
+  const [pwMsg, setPwMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const { user, sync, syncNow, clearLocal } = useStore();
   const out = async () => {
     await clearLocal();
@@ -40,6 +42,19 @@ function Account() {
           )}
         />
       </Row>
+      <Field label="New password" value={pw} onChangeText={setPw} secureTextEntry autoComplete="new-password" placeholder="At least 8 characters" />
+      {pwMsg ? <Notice kind={pwMsg.ok ? 'good' : 'bad'}>{pwMsg.text}</Notice> : null}
+      <Button
+        title="Change password"
+        icon="key-outline"
+        kind="ghost"
+        disabled={!pw}
+        onPress={async () => {
+          const e = await changePassword(pw);
+          setPwMsg(e ? { ok: false, text: e } : { ok: true, text: 'Password changed. Use the new one next time you sign in.' });
+          if (!e) setPw('');
+        }}
+      />
     </Card>
   );
 }
