@@ -44,3 +44,26 @@ eas build --platform ios                          # then TestFlight
 npx tsc --noEmit
 npx expo lint
 ```
+
+## Sync (Supabase)
+
+Jobs sync between Ian's phone and PC, and job packs go to the installers, through the
+Supabase project `dd-site-visits`. Everyone signs in with an email and password.
+
+- **Admin (Ian)**: every job, with prices. Changes are saved on the device first and sent
+  when there is signal.
+- **Installers (Steve, Karl)**: only the job packs Ian shares with them on the Send tab,
+  and only once the job is **Booked**. Packs never include prices. Their notes, photos and
+  "Job complete" come back to Ian's job (Send tab, "From the installers"), and "Job complete"
+  sets the job to Complete.
+
+One-off setup in the Supabase dashboard:
+
+1. SQL Editor > New query: paste `supabase/schema.sql` and click Run.
+2. Authentication > Users > Add user > Create new user, with "Auto Confirm User" ticked, for each person.
+3. SQL Editor: paste `supabase/users.sql`, put in the real emails, and click Run.
+4. Authentication > Sign In / Providers: turn off "Allow new users to sign up".
+
+The app holds only the publishable key (`src/lib/supabase.ts`), which is meant to be public.
+Who sees what is enforced by the database rules in `schema.sql`. Never put the secret key
+or database password in the app or this repository.

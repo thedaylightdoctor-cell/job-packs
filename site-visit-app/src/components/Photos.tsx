@@ -1,14 +1,29 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PHOTO_TAGS } from '../lib/catalog';
-import { choosePhotos, deletePhotoFiles, takePhoto } from '../lib/photos';
+import { choosePhotos, deletePhotoFiles, signedUrl, takePhoto } from '../lib/photos';
 import type { Photo } from '../lib/types';
 import { Button, C, Chips, notify } from './ui';
 
-export function PhotoGallery({ photos, onChange, emptyText = 'No photos yet' }: { photos: Photo[]; onChange: (p: Photo[]) => void; emptyText?: string }) {
+/** Shows a photo from this device, or its online copy when this device does not have it yet. */
+export function PhotoImage({ photo, style, fit = 'cover' }: { photo: Photo; style: object; fit?: 'cover' | 'contain' }) {
+  const [remote, setRemote] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    if (!photo.uri && photo.path) signedUrl(photo.path).then((u) => { if (live) setRemote(u); });
+    return () => { live = false; };
+  }, [photo.uri, photo.path]);
+  const uri = photo.uri || remote;
+  if (!uri) {
+    return <View style={[style, { alignItems: 'center', justifyContent: 'center', backgroundColor: '#dde6ec' }]}><Ionicons name="cloud-download-outline" size={22} color={C.muted} /></View>;
+  }
+  return <Image source={{ uri, cacheKey: photo.id }} style={style} contentFit={fit} />;
+}
+
+export function PhotoGallery({ photos, onChange, emptyText = 'No photos yet', readOnly }: { photos: Photo[]; onChange?: (p: Photo[]) => void; emptyText?: string; readOnly?: boolean }) {
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState<number | null>(null);
   const insets = useSafeAreaInsets();
@@ -18,7 +33,7 @@ export function PhotoGallery({ photos, onChange, emptyText = 'No photos yet' }: 
       setBusy(true);
       const r = await fn();
       if (r.error) notify('Photos', r.error);
-      if (r.photos.length) onChange([...photos, ...r.photos]);
+      if (r.photos.length) onChange?.([...photos, ...r.photos]);
     } catch {
       notify('Photos', 'That photo could not be added. Please try again.');
     } finally {
@@ -28,7 +43,7 @@ export function PhotoGallery({ photos, onChange, emptyText = 'No photos yet' }: 
   const cur = open != null ? photos[open] : undefined;
   const update = (patch: Partial<Photo>) => {
     if (open == null) return;
-    onChange(photos.map((p, i) => (i === open ? { ...p, ...patch } : p)));
+    onChange?.(photos.map((p, i) => (i === open ? { ...p, ...patch } : p)));
   };
 
   return (
@@ -37,8 +52,8 @@ export function PhotoGallery({ photos, onChange, emptyText = 'No photos yet' }: 
         <View style={st.grid}>
           {photos.map((p, i) => (
             <Pressable key={p.id} onPress={() => setOpen(i)} style={st.thumbWrap} accessibilityLabel={`Photo ${i + 1}${p.caption ? ': ' + p.caption : ''}`}>
-              <Image source={{ uri: p.uri }} style={st.thumb} contentFit="cover" />
-              <View style={st.capBar}><Text style={st.cap} numberOfLines={1}>{p.caption || 'Add caption'}</Text></View>
+              <PhotoImage photo={p} style={st.thumb} />
+              {p.caption || !readOnly ? <View style={st.capBar}><Text style={st.cap} numberOfLines={1}>{p.caption || 'Add caption'}</Text></View> : null}
             </Pressable>
           ))}
         </View>
@@ -48,10 +63,10 @@ export function PhotoGallery({ photos, onChange, emptyText = 'No photos yet' }: 
           <Text style={{ color: C.muted }}>{emptyText}</Text>
         </View>
       )}
-      <View style={{ flexDirection: 'row', gap: 10 }}>
+      {readOnly ? null : <View style={{ flexDirection: 'row', gap: 10 }}>
         <Button title="Take photo" icon="camera" kind="navy" onPress={() => add(takePhoto)} style={{ flex: 1 }} disabled={busy} />
         <Button title="Add from phone" icon="images" kind="ghost" onPress={() => add(choosePhotos)} style={{ flex: 1 }} disabled={busy} />
-      </View>
+      </View>}
       {busy ? <ActivityIndicator color={C.navy} /> : null}
 
       <Modal visible={!!cur} animationType="fade" onRequestClose={() => setOpen(null)}>
@@ -63,8 +78,8 @@ export function PhotoGallery({ photos, onChange, emptyText = 'No photos yet' }: 
                 <Text style={{ color: C.sun, fontWeight: '800', fontSize: 17 }}>Done</Text>
               </Pressable>
             </View>
-            <Image source={{ uri: cur.uri }} style={{ flex: 1 }} contentFit="contain" />
-            <ScrollView style={{ maxHeight: 220 }} contentContainerStyle={{ gap: 10, padding: 14 }} keyboardShouldPersistTaps="handled">
+            <PhotoImage photo={cur} style={{ flex: 1 }} fit="contain" />
+            {readOnly ? (cur.caption ? <Text style={{ color: '#fff', fontSize: 16, padding: 16 }}>{cur.caption}</Text> : null) : <ScrollView style={{ maxHeight: 220 }} contentContainerStyle={{ gap: 10, padding: 14 }} keyboardShouldPersistTaps="handled">
               <TextInput value={cur.caption} onChangeText={(t) => update({ caption: t })} placeholder="Caption" placeholderTextColor="#8aa0b0" style={st.capInput} />
               <Chips options={PHOTO_TAGS} value={cur.caption} onPick={(t) => update({ caption: t })} />
               <Button
@@ -75,10 +90,10 @@ export function PhotoGallery({ photos, onChange, emptyText = 'No photos yet' }: 
                   const p = cur;
                   setOpen(null);
                   deletePhotoFiles([p]);
-                  onChange(photos.filter((x) => x.id !== p.id));
+                  onChange?.(photos.filter((x) => x.id !== p.id));
                 }}
               />
-            </ScrollView>
+            </ScrollView>}
           </View>
         ) : null}
       </Modal>

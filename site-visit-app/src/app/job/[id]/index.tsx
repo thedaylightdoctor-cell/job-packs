@@ -6,6 +6,7 @@ import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollVie
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PhotoGallery } from '../../../components/Photos';
 import { Select } from '../../../components/Select';
+import { SyncPill } from '../../../components/SyncPill';
 import { Button, C, Card, Chips, confirm, Field, Label, Notice, notify, Row, Segmented, Toggle } from '../../../components/ui';
 import { WindowArt } from '../../../components/WindowArt';
 import { bookFor, productInfo, ROOFS, windowCode } from '../../../lib/catalog';
@@ -53,9 +54,12 @@ export default function JobScreen() {
       <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: insets.bottom + 40 }} keyboardShouldPersistTaps="handled">
         <View style={st.statusRow}>
           <View style={[st.pill, { backgroundColor: ss.bg }]}><Text style={[st.pillText, { color: ss.fg }]}>{ss.label}</Text></View>
-          <Text style={{ color: C.muted, fontSize: 13 }}>Saved on this phone</Text>
+          <SyncPill />
         </View>
-        {job.example ? <Notice kind="warn">This is an example job so you can try everything. Delete it from the Send tab when you are done.</Notice> : null}
+        {job.example ? <Notice kind="warn">This is an example job so you can try everything. It stays on this device and is never synced. Delete it from the Send tab when you are done.</Notice> : null}
+        {job.fromInstallers && tab !== 'send' && (job.fromInstallers.notes || job.fromInstallers.photos.length || job.fromInstallers.completedAt) ? (
+          <Pressable onPress={() => setTab('send')}><Notice kind="good" icon="construct">The installers have sent notes or photos back. See the Send tab.</Notice></Pressable>
+        ) : null}
         {tab === 'details' && <Details job={job} up={up} />}
         {tab === 'windows' && <Windows job={job} up={up} />}
         {tab === 'price' && <PriceTab job={job} up={up} />}
@@ -277,8 +281,15 @@ function TotalRow({ label, value, big }: { label: string; value: string; big?: b
 
 // ---------------- Send ----------------
 function SendTab({ job, up }: { job: Job; up: (fn: (j: Job) => void) => void }) {
-  const { settings, deleteJob, duplicateJob } = useStore();
+  const { settings, deleteJob, duplicateJob, profiles } = useStore();
   const [busy, setBusy] = useState<'quote' | 'pack' | null>(null);
+  const installers = profiles.filter((p) => p.role === 'installer');
+  const fb = job.fromInstallers;
+  const toggleInstaller = (pid: string) => up((j) => {
+    const cur = j.assigned ?? [];
+    j.assigned = cur.includes(pid) ? cur.filter((x) => x !== pid) : [...cur, pid];
+    j.installers = installers.filter((p) => j.assigned!.includes(p.id)).map((p) => p.name).join(' & ');
+  });
   const date = job.quoteDate || job.visitDate;
   const q = buildQuote(job, settings, bookFor(date).name);
   const mats = materials(job);
@@ -324,15 +335,40 @@ function SendTab({ job, up }: { job: Job; up: (fn: (j: Job) => void) => void }) 
         {mats.length ? mats.map(([c, n]) => (
           <View key={c} style={st.mat}><Text style={st.code}>{c}</Text><Text style={{ fontWeight: '800', color: C.ink }}>× {n}</Text></View>
         )) : <Text style={st.meta}>Add product codes on the Windows tab.</Text>}
-        <Row>
-          <DateField label="Install date" value={job.installDate} onChange={(v) => up((j) => { j.installDate = v; })} />
-          <Field label="Installers" value={job.installers} onChangeText={(v) => up((j) => { j.installers = v; })} placeholder="Names" />
-        </Row>
+        <DateField label="Install date" value={job.installDate} onChange={(v) => up((j) => { j.installDate = v; })} />
+        <Label>Share the job pack with</Label>
+        {installers.length ? (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {installers.map((p) => {
+              const on = (job.assigned ?? []).includes(p.id);
+              return (
+                <Pressable key={p.id} onPress={() => toggleInstaller(p.id)} style={[st.who, on && st.whoOn]} accessibilityRole="checkbox" accessibilityState={{ checked: on }}>
+                  <Ionicons name={on ? 'checkmark-circle' : 'ellipse-outline'} size={20} color={on ? '#fff' : C.muted} />
+                  <Text style={{ fontWeight: '700', fontSize: 15, color: on ? '#fff' : C.ink }}>{p.name}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        ) : <Text style={st.meta}>No installer accounts yet. They appear here once they are set up online.</Text>}
+        {(job.assigned ?? []).length ? (
+          job.status === 'booked' || job.status === 'done'
+            ? <Notice kind="good">Shared: the job pack is on their phones (no prices).</Notice>
+            : <Notice kind="info">They will see this job pack once the status below is set to Booked.</Notice>
+        ) : null}
+        <Field label="Installers (names on the PDF)" value={job.installers} onChangeText={(v) => up((j) => { j.installers = v; })} placeholder="Names" />
         <Field label="Notes for installers" value={job.installerNotes} onChangeText={(v) => up((j) => { j.installerNotes = v; })} multiline placeholder="Key safe, parking, customer preferences, where to put waste…" />
         <Notice kind="good">Job packs never include prices.</Notice>
         <Button title={busy === 'pack' ? 'Making job pack…' : 'Make job pack PDF & share'} icon="share-social-outline" kind="navy" onPress={() => run('pack')} disabled={!!busy} />
       </Card>
       {busy ? <ActivityIndicator color={C.navy} /> : null}
+
+      {fb && (fb.notes || fb.photos.length || fb.completedAt) ? (
+        <Card title="From the installers" icon="construct" style={{ borderColor: C.good, borderWidth: 2 }}>
+          {fb.completedAt ? <Notice kind="good">Marked complete{fb.completedBy ? ` by ${fb.completedBy}` : ''} on {new Date(fb.completedAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}.</Notice> : null}
+          {fb.notes ? <Text style={{ fontSize: 15, color: C.ink, lineHeight: 21 }}>{fb.notes}</Text> : null}
+          {fb.photos.length ? <PhotoGallery photos={fb.photos} readOnly /> : null}
+        </Card>
+      ) : null}
 
       <Card title="Status" icon="flag">
         <Select label="Job status" value={job.status} options={STATUSES.map((s) => ({ value: s.key, label: s.label }))} onChange={(v) => up((j) => { j.status = v as Job['status']; })} />
@@ -340,7 +376,7 @@ function SendTab({ job, up }: { job: Job; up: (fn: (j: Job) => void) => void }) 
 
       <Card title="This job" icon="ellipsis-horizontal-circle">
         <Button title="Copy as a new job" icon="copy-outline" kind="ghost" onPress={() => { const c = duplicateJob(job.id); if (c) router.replace(`/job/${c.id}`); }} />
-        <Button title="Delete this job" icon="trash-outline" kind="danger" onPress={() => confirm('Delete this job?', 'The job and its photos will be removed from this phone. This cannot be undone.', 'Delete', () => { deleteJob(job.id); router.back(); })} />
+        <Button title="Delete this job" icon="trash-outline" kind="danger" onPress={() => confirm('Delete this job?', 'The job and its photos will be removed from all your devices and from the installers. This cannot be undone.', 'Delete', () => { deleteJob(job.id); router.back(); })} />
       </Card>
       <View style={{ alignItems: 'center', opacity: 0.6, paddingTop: 4 }}>
         <Image source={require('../../../../assets/logo.jpg')} style={{ width: 120, height: 67 }} contentFit="contain" />
@@ -372,5 +408,7 @@ const st = StyleSheet.create({
   link: { color: C.accent, fontWeight: '800', fontSize: 14 },
   totals: { backgroundColor: C.navy, borderRadius: 18, padding: 16, gap: 6 },
   sum: { backgroundColor: '#eef4f8', borderRadius: 14, padding: 14, gap: 2 },
+  who: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 999, borderWidth: 1.5, borderColor: C.line, backgroundColor: C.field },
+  whoOn: { backgroundColor: C.good, borderColor: C.good },
   mat: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 8, paddingHorizontal: 10, borderRadius: 10, backgroundColor: '#f3f7fa' },
 });

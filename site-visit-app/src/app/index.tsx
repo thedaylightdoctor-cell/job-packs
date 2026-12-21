@@ -4,13 +4,21 @@ import { router } from 'expo-router';
 import React, { useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { InstallerHome } from '../components/InstallerHome';
+import { PhotoImage } from '../components/Photos';
+import { SyncPill } from '../components/SyncPill';
 import { C } from '../components/ui';
 import { buildQuote, money } from '../lib/pricing';
 import { useStore } from '../lib/store';
 import { STATUSES, statusStyle } from '../lib/status';
 import type { Job, Status } from '../lib/types';
 
-export default function Jobs() {
+export default function Home() {
+  const { user } = useStore();
+  return user.role === 'admin' ? <Jobs /> : <InstallerHome />;
+}
+
+function Jobs() {
   const { ready, jobs, createJob, settings } = useStore();
   const [filter, setFilter] = useState<Status | 'all'>('all');
   const [q, setQ] = useState('');
@@ -37,6 +45,7 @@ export default function Jobs() {
           <View style={{ flex: 1 }}>
             <Text style={st.heroTitle}>Site visits</Text>
             <Text style={st.heroSub}>Survey, price, quote and job pack</Text>
+            <View style={{ marginTop: 4 }}><SyncPill dark /></View>
           </View>
           <Pressable onPress={() => router.push('/settings')} hitSlop={10} style={st.gear} accessibilityLabel="Settings">
             <Ionicons name="settings-outline" size={22} color="#fff" />
@@ -99,7 +108,7 @@ function JobCard({ job, total }: { job: Job; total: number }) {
   return (
     <Pressable onPress={() => router.push(`/job/${job.id}`)} style={({ pressed }) => [st.card, pressed && { transform: [{ scale: 0.99 }] }]}>
       <View style={st.thumb}>
-        {first ? <Image source={{ uri: first.uri }} style={{ width: '100%', height: '100%' }} contentFit="cover" /> : <Ionicons name="business-outline" size={26} color={C.navy} />}
+        {first ? <PhotoImage photo={first} style={{ width: '100%', height: '100%' }} /> : <Ionicons name="business-outline" size={26} color={C.navy} />}
       </View>
       <View style={{ flex: 1, gap: 3 }}>
         {job.example ? <Text style={st.example}>EXAMPLE · SAFE TO DELETE</Text> : null}

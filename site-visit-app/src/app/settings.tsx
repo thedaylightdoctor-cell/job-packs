@@ -1,13 +1,63 @@
 import React, { useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
-import { Button, C, Card, Field, Notice, Row } from '../components/ui';
+import { SyncPill } from '../components/SyncPill';
+import { Button, C, Card, confirm, Field, Notice, Row } from '../components/ui';
+import { useAuth } from '../lib/auth';
 import { COMPANY } from '../lib/documents';
 import { installCharge, money } from '../lib/pricing';
-import { useStore } from '../lib/store';
+import { syncLabel, useStore } from '../lib/store';
 import { DEFAULT_SETTINGS } from '../lib/types';
 import { router } from 'expo-router';
 
+function Account() {
+  const { session, signOut } = useAuth();
+  const { user, sync, syncNow, clearLocal } = useStore();
+  const out = async () => {
+    await clearLocal();
+    await signOut();
+  };
+  return (
+    <Card title="Account" icon="person-circle">
+      <View style={{ gap: 2 }}>
+        <Text style={{ fontSize: 17, fontWeight: '800', color: C.ink }}>{user.name}</Text>
+        <Text style={{ color: C.muted }}>{session?.user.email} · {user.role === 'admin' ? 'Admin: all jobs and prices' : 'Installer: job packs only'}</Text>
+      </View>
+      <SyncPill />
+      {sync.state === 'error' && sync.message ? <Notice kind="bad">{sync.message}</Notice> : null}
+      <Row>
+        <Button title="Sync now" icon="sync" kind="ghost" onPress={syncNow} />
+        <Button
+          title="Sign out"
+          icon="log-out-outline"
+          kind="danger"
+          onPress={() => confirm(
+            'Sign out?',
+            sync.pending
+              ? `${syncLabel(sync)}. If you sign out now those changes will be lost. Get signal and sync first if you can.`
+              : 'Your jobs stay safe online. Sign in again to get them back.',
+            'Sign out',
+            out,
+          )}
+        />
+      </Row>
+    </Card>
+  );
+}
+
 export default function SettingsScreen() {
+  const { user } = useStore();
+  if (user.role !== 'admin') {
+    return (
+      <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 40 }}>
+        <Account />
+        <Notice kind="info">Job packs come from Ian’s app. They never include prices. Your notes, photos and “Job complete” go back to Ian when you have signal.</Notice>
+      </ScrollView>
+    );
+  }
+  return <AdminSettings />;
+}
+
+function AdminSettings() {
   const { settings, saveSettings, addExample } = useStore();
   const [f, setF] = useState({
     surveyor: settings.surveyor,
@@ -21,6 +71,7 @@ export default function SettingsScreen() {
 
   return (
     <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+      <Account />
       <Card title="You" icon="person">
         <Field label="Default surveyor" value={f.surveyor} onChangeText={(v) => setF({ ...f, surveyor: v })} />
       </Card>
@@ -60,7 +111,7 @@ export default function SettingsScreen() {
         </View>
       </Card>
       <Card title="Practice job" icon="school">
-        <Text style={{ color: C.ink, marginBottom: 12 }}>Adds the example job (2 windows, marked TEST ONLY) so you can try every screen, the quote and the job pack. Delete it from its Send tab when you are done.</Text>
+        <Text style={{ color: C.ink, marginBottom: 12 }}>Adds the example job (2 windows, marked TEST ONLY) so you can try every screen, the quote and the job pack. It is never synced. Delete it from its Send tab when you are done.</Text>
         <Button
           title="Add example job"
           icon="add-circle"

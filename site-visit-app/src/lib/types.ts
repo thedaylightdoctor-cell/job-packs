@@ -2,7 +2,8 @@ export type Status = 'survey' | 'quoted' | 'accepted' | 'booked' | 'done';
 
 export type Photo = {
   id: string;
-  uri: string; // file:// on phones, data: URI on web
+  uri: string; // file:// on phones, data: URI on web; '' once only the online copy is kept
+  path?: string; // online copy in the photos bucket: <job id>/<photo id>.jpg
   width: number;
   height: number;
   caption: string;
@@ -67,7 +68,31 @@ export type Job = {
   installerNotes: string;
   photos: Photo[];
   example?: boolean;
+  assigned?: string[]; // installer account ids who can see the job pack (once booked)
+  fromInstallers?: InstallerFeedback; // what the installers added, synced back
 };
+
+/** What the installers send back on a job pack. */
+export type InstallerFeedback = {
+  notes: string;
+  photos: Photo[];
+  completedAt: string | null;
+  completedBy: string; // installer name
+  updated: number;
+};
+
+/** A job pack as an installer sees it: the job with every price removed. */
+export type Pack = {
+  job: Job; // prices, extras, quote notes and install rate removed
+  status: Status;
+  notes: string; // installer's notes
+  photos: Photo[]; // installer's photos
+  complete: boolean;
+  updated: number; // installer's last change
+  synced: boolean;
+};
+
+export type Profile = { id: string; name: string; role: 'admin' | 'installer' };
 
 export type Settings = {
   surveyor: string;
