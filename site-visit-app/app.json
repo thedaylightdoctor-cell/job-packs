@@ -21,7 +21,8 @@
         "foregroundImage": "./assets/android-icon-foreground.png"
       },
       "permissions": [
-        "CAMERA"
+        "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO"
       ]
     },
     "web": {
@@ -50,6 +51,17 @@
     },
     "experiments": {
       "typedRoutes": false
-    }
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "704dd98a-8e99-43ff-871e-944bb917bf54"
+      }
+    },
+    "owner": "daylightdoctor"
   }
 }
