@@ -1,2 +1,5 @@
 # Download copies made for Ian; the source is already in the repository
 *.zip
+
+# Private reference notes (contain staff email addresses); keep out of this public repository
+DD-Site-Visits-App-Reference.md
